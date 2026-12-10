@@ -35,24 +35,47 @@ from layout import *
 app = dash.Dash(__name__, external_stylesheets=external_stylesheets)
 server = app.server
 
+app.title = 'MtbTnDB · M. tuberculosis transposon database'
+
 # create navbar
-navbar = dbc.NavbarSimple([
-    dbc.NavItem(dbc.NavLink('Analyze datasets',
-                            active=True, href=app.get_relative_path('/analyze_datasets'))),
-    dbc.NavItem(dbc.NavLink('Analyze genes',
-                            href=app.get_relative_path('/analyze_genes'))),
-    dbc.NavItem(dbc.NavLink('Co-essentiality',
-                            href=app.get_relative_path('/co-essentiality'))),
-    dbc.NavItem(dbc.NavLink('README', active=True,
-                            href=app.get_relative_path('/README')))
-], brand="MtbTnDB", color='primary', light=True)
+navbar = html.Header([
+    html.Span(className='rod', style={'top': '-14px', 'right': '18%', 'width': '120px', 'height': '40px',
+                                      'transform': 'rotate(-18deg)'}),
+    html.Span(className='rod', style={'top': '22px', 'right': '4%', 'width': '70px', 'height': '24px',
+                                      'transform': 'rotate(24deg)'}),
+    dbc.Navbar(dbc.Container([
+        dcc.Link([html.Span(className='brand-rod'), 'MtbTnDB',
+                  html.Span('TB transposon database', className='brand-tag d-none d-md-inline')],
+                 href=app.get_relative_path('/'), className='brand'),
+        dbc.NavbarToggler(id='navbar_toggler'),
+        dbc.Collapse(dbc.Nav([
+            dbc.NavItem(dbc.NavLink('Home', active='exact', href=app.get_relative_path('/'))),
+            dbc.NavItem(dbc.NavLink('Experiments', active='exact',
+                                    href=app.get_relative_path('/analyze_datasets'))),
+            dbc.NavItem(dbc.NavLink('Genes', active='exact',
+                                    href=app.get_relative_path('/analyze_genes'))),
+            dbc.NavItem(dbc.NavLink('Co-essentiality', active='exact',
+                                    href=app.get_relative_path('/co-essentiality'))),
+            dbc.NavItem(dbc.NavLink('Help', active='exact',
+                                    href=app.get_relative_path('/README'))),
+        ], navbar=True, className='ms-auto'), id='navbar_collapse', navbar=True),
+    ]), dark=True, color='transparent'),
+], className='topbar')
+
+footer = html.Footer(dbc.Container([
+    html.Span('MtbTnDB · Jinich Lab', className='me-3'),
+    html.A('GitHub', href='https://github.com/ajinich/mtb_tn_db_demo', target='_blank'),
+    html.A('Raw data', href='https://zenodo.org/records/15284946', target='_blank'),
+    html.A('Contact', href='mailto:ajinich@health.ucsd.edu'),
+]), className='footer')
 
 # app.layout dynamically takes in different content based on the path. See next callback
 app.layout = html.Div(
     [
         dcc.Location(id="url", refresh=False),
         navbar,
-        dbc.Container(id="content", style={"padding": "20px"}),
+        dbc.Container(id="content"),
+        footer,
     ])
 
 app.config.suppress_callback_exceptions = True
@@ -70,6 +93,8 @@ def display_content(path):
     Takes in path from the URL and returns layout for one of four pages
     """
     page_name = app.strip_relative_path(path)
+    if page_name in ('', None):
+        return home
     if page_name == 'analyze_datasets':
         return analyze_datasets
     if page_name == "analyze_genes":
@@ -459,7 +484,7 @@ def update_cog(sel_dataset, sel_standardized, sel_cog, log2FC, qval):
         colorscale = 'Cividis'
     else:
         sel_subset_filter = (
-            dff['q-val'] <= qval) & (dff['log2FC'] >= -log2FC)
+            dff['q-val'] <= qval) & (dff['log2FC'] >= log2FC)
         colorscale = 'Viridis'
     sel_subset = dff[sel_subset_filter]
     # calculate genome freq
@@ -660,7 +685,7 @@ def correlation_plot_query(sel_gene, sel_warped_gene):
         fig.update_xaxes(title=list_gene_names_y[j], row=len(list_rvid_y), col=j+1)
         
 
-    fig.update_layout(title=title, width=1400, height=1400, hovermode='closest')
+    fig.update_layout(title=title, autosize=True, height=1400, hovermode='closest')
 
     return fig
 
@@ -710,6 +735,16 @@ def toggle_content_1(n):
 #)
 #def toggle_content_1(n):
 #    return {"display": "block"} if n % 2 == 1 else {"display": "none"}
+
+
+# Mobile menu: open/close the collapsed navbar
+@ app.callback(
+    Output("navbar_collapse", "is_open"),
+    Input("navbar_toggler", "n_clicks"),
+    prevent_initial_call=True
+)
+def toggle_navbar(n):
+    return n % 2 == 1
 
 
 if __name__ == '__main__':
