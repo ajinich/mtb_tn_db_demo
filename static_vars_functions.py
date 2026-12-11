@@ -21,7 +21,10 @@ import itertools
 import json
 from explorer_lib import get_NN12
 
-external_stylesheets = [dbc.themes.UNITED]
+external_stylesheets = [
+    dbc.themes.BOOTSTRAP,
+    'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap',
+]
 # path_data = '../../data/'
 
 # read in data
@@ -84,7 +87,7 @@ cogs_df = pd.read_csv(
 #cogs_desc = pd.read_csv(
 #    'https://raw.githubusercontent.com/ajinich/mtb_tn_db_demo/master/data/annotations/cog_names.csv', header=0, index_col=0, squeeze=True)
 cogs_desc = pd.read_csv(
-    'data/annotations/cog_names.csv', header=0, index_col=0, squeeze=True)
+    'data/annotations/cog_names.csv', header=0, index_col=0).squeeze('columns')
 
 
 # select columns of dataset metadata to show in analyse genes table
@@ -294,7 +297,9 @@ def update_num_significant(dff, log2FC, qval):
                       (dff['log2FC'] <= -log2FC)].shape[0]
     num_pos_sig = dff[(dff['q-val'] <= qval) &
                       (dff['log2FC'] >= log2FC)].shape[0]
-    text = [html.Span(f'Number of neg sig : {num_neg_sig} ; Number of pos sig : {num_pos_sig}'),
+    text = [html.Span(f'▼ {num_neg_sig} genes needed', className='chip chip-down'),
+            html.Span(f'▲ {num_pos_sig} genes helped', className='chip chip-up'),
+            html.Span('negative / positive log2FC beyond your thresholds', className='chip-note'),
             ]
     return text
 
